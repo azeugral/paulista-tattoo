@@ -369,3 +369,8 @@ h2{font-weight:400;letter-spacing:.01em;text-transform:uppercase;text-wrap:balan
 /* logotipo do nav */
 .logo-t{display:inline-flex;flex-direction:column;align-items:center;font:400 19px/.9 var(--serif);text-transform:uppercase;color:var(--osso);letter-spacing:.04em}
 .logo-t b{font-weight:400;color:var(--verm);font-size:.8em;letter-spacing:.24em}
+
+/* auditoria 11/12: subtítulo sem palavra sozinha, botões do hero com a mesma largura */
+.h-sub{text-wrap:balance}
+.hero-base .bts{justify-content:center}
+@media (min-width:761px){.hero-base .bt{min-width:184px;text-align:center;justify-content:center}}
