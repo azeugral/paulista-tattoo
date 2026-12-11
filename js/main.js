@@ -3,30 +3,65 @@
   var reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- hero: página de mangá ----------
-     Três quadros inclinados; a cada 1,7 s um deles troca de peça com um risco de linhas
-     de velocidade que cruza o quadro (cada quadro troca a cada ~5 s). */
+     A cada 4 s a página "vira": os três quadros trocam em sequência de leitura (180 ms entre eles),
+     cada um com risco de linhas de velocidade, clarão e a peça entrando com impacto e zoom lento;
+     a página treme e o balão volta com outra gíria dele. */
   var hero = d.getElementById('inicio');
+  var pag = d.getElementById('pagina');
   var QD = [[{"n": "sukuna", "l": "Sukuna, na mão", "alt": "Tatuagem do Sukuna, de Jujutsu Kaisen, nas costas da mão"}, {"n": "naruto", "l": "Naruto autoral", "alt": "Montagem autoral de Naruto tatuada no antebraço"}, {"n": "naruto2", "l": "Naruto em quadrinhos", "alt": "Quadros de mangá de Naruto tatuados no braço"}], [{"n": "onepiece", "l": "One Piece autoral", "alt": "Arte autoral de One Piece tatuada no antebraço"}, {"n": "aranha", "l": "Homem-Aranha", "alt": "Homem-Aranha em traço de stick tatuado na perna"}, {"n": "kunai", "l": "Kunai do Naruto", "alt": "Kunai colorida do Naruto tatuada no braço"}], [{"n": "stitch", "l": "Stitch bordado", "alt": "Stitch tatuado imitando bordado"}, {"n": "pokemon", "l": "Lendas Pokémon", "alt": "Pokémon lendários tatuados na perna"}, {"n": "coragem", "l": "Coragem, o cão covarde", "alt": "Coragem, o cão covarde, tatuado no joelho"}]];
-  var qs = [].slice.call(d.querySelectorAll('#pagina .q'));
+  var GIRIAS = ['BRABÍSSIMA!', 'BRABOOOO!', 'FICOU FODA!'];
+  var qs = [].slice.call(pag.querySelectorAll('.q'));
+  var balao = pag.querySelector('.balao'), btxt = balao.querySelector('text');
   QD.forEach(function (g) { g.forEach(function (o) { var im = new Image(); im.src = 'img/h/' + o.n + '.webp'; }); g.i = 0; });
-  function troca(k) {
-    var g = QD[k], el = qs[k], img = el.querySelector('img'), r = el.querySelector('.risco'), nar = el.querySelector('.narra');
-    g.i = (g.i + 1) % g.length; var o = g[g.i];
-    r.animate([{ transform: 'translateX(-105%)' }, { transform: 'translateX(0)' }], { duration: 230, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+  qs.forEach(function (el) { var f = d.createElement('i'); f.className = 'flash'; f.setAttribute('aria-hidden', 'true'); el.querySelector('.q-in').appendChild(f); });
+  var EASE = 'cubic-bezier(.16,.84,.32,1)';
+  function zoom(img) {
+    if (reduz) return;
+    img.animate([{ transform: 'scale(1.32)', easing: EASE }, { transform: 'scale(1.03)', offset: .1, easing: 'linear' }, { transform: 'scale(1.13)' }],
+      { duration: 4200, fill: 'forwards' });
+  }
+  function troca(k, primeira) {
+    var g = QD[k], el = qs[k], img = el.querySelector('img'), r = el.querySelector('.risco'), nar = el.querySelector('.narra'), fl = el.querySelector('.flash');
+    if (!primeira) g.i = (g.i + 1) % g.length;
+    var o = g[g.i];
+    if (reduz) { img.src = 'img/h/' + o.n + '.webp'; img.alt = o.alt; nar.textContent = o.l; return; }
+    if (primeira) { zoom(img); fl.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 380, easing: EASE }); return; }
+    r.animate([{ transform: 'translateX(-105%)' }, { transform: 'translateX(0)' }], { duration: 220, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
     nar.classList.add('troca');
     setTimeout(function () {
       img.src = 'img/h/' + o.n + '.webp'; img.alt = o.alt; nar.textContent = o.l;
-      r.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(105%)' }], { duration: 300, easing: 'cubic-bezier(.16,.84,.32,1)', fill: 'forwards' });
-      img.animate([{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'cubic-bezier(.16,.84,.32,1)' });
+      r.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(105%)' }], { duration: 300, easing: EASE, fill: 'forwards' });
+      fl.animate([{ opacity: .85 }, { opacity: 0 }], { duration: 320, easing: EASE });
+      zoom(img);
       nar.classList.remove('troca');
-    }, 240);
+    }, 230);
   }
-  if (!reduz) {
-    var vez = 0, vis = true;
-    new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe(d.getElementById('pagina'));
-    setInterval(function () { if (!vis || d.hidden) return; troca(vez); vez = (vez + 1) % qs.length; }, 1700);
+  function estoura(i) {
+    btxt.textContent = GIRIAS[i % GIRIAS.length];
+    if (reduz) { balao.style.opacity = 1; balao.style.transform = 'none'; return; }
+    balao.animate([{ opacity: 0, transform: 'scale(.3) rotate(-10deg)' }, { opacity: 1, transform: 'scale(1.12) rotate(3deg)', offset: .6 }, { opacity: 1, transform: 'none' }],
+      { duration: 480, easing: EASE, fill: 'forwards' });
   }
-  requestAnimationFrame(function () { setTimeout(function () { hero.classList.add('pronto'); }, 30); });
+  function treme() {
+    if (reduz) return;
+    pag.animate([{ translate: '0 0' }, { translate: '-5px 3px' }, { translate: '4px -2px' }, { translate: '-2px 1px' }, { translate: '0 0' }], { duration: 260, easing: 'linear' });
+  }
+  function virar(n) {
+    if (!reduz) balao.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6) rotate(-6deg)' }], { duration: 180, easing: EASE, fill: 'forwards' });
+    qs.forEach(function (_, k) { setTimeout(function () { troca(k); }, 120 + k * 180); });
+    setTimeout(treme, 560);
+    setTimeout(function () { estoura(n); }, 760);
+  }
+  requestAnimationFrame(function () {
+    setTimeout(function () {
+      hero.classList.add('pronto');
+      qs.forEach(function (_, k) { setTimeout(function () { troca(k, true); }, 150 + k * 160); });
+      setTimeout(function () { estoura(0); }, 700);
+    }, 30);
+  });
+  var vez = 1, vis = true;
+  new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe(pag);
+  setInterval(function () { if (!vis || d.hidden) return; virar(vez++); }, 4200);
 
   /* ---------- topo e gaveta ---------- */
   var topo = d.getElementById('topo'), gav = d.getElementById('gaveta'), burger = d.getElementById('burger');
